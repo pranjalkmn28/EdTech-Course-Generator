@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CourseForge — AI Course Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0c0c0c;
+  --bg2:#141414;
+  --bg3:#1c1c1c;
+  --border:#2a2a2a;
+  --border2:#3a3a3a;
+  --text:#f0ede6;
+  --muted:#7a7672;
+  --muted2:#504e4b;
+  --accent:#e8c547;
+  --accent2:rgba(232,197,71,0.1);
+  --success:#4caf7d;
+  --danger:#e05c5c;
+  --sans:'DM Sans',sans-serif;
+  --serif:'Playfair Display',serif;
+  --mono:'JetBrains Mono',monospace;
+}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;line-height:1.6;}
+
+/* ── Header ── */
+header{
+  border-bottom:1px solid var(--border);
+  padding:0 40px;
+  height:56px;
+  display:flex;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:100;
+  background:rgba(12,12,12,0.92);
+  backdrop-filter:blur(12px);
+}
+.logo{font-family:var(--serif);font-size:18px;letter-spacing:0.01em;}
+.logo span{color:var(--accent);}
+.header-tag{
+  margin-left:auto;font-family:var(--mono);font-size:10px;
+  color:var(--accent);letter-spacing:0.1em;
+  border:1px solid rgba(232,197,71,0.3);
+  padding:3px 10px;border-radius:2px;
+}
+
+/* ── Layout ── */
+.page{display:grid;grid-template-columns:380px 1fr;min-height:calc(100vh - 56px);}
+
+/* ── Left panel ── */
+.left{
+  border-right:1px solid var(--border);
+  padding:32px 28px;
+  display:flex;flex-direction:column;gap:24px;
+}
+.panel-title{
+  font-family:var(--serif);font-size:22px;
+  font-weight:400;line-height:1.3;
+}
+.panel-title em{font-style:italic;color:var(--accent);}
+
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{
+  font-size:11px;letter-spacing:0.1em;
+  text-transform:uppercase;color:var(--muted);
+  font-weight:500;
+}
+.field input,.field textarea,.field select{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:10px 14px;
+  color:var(--text);
+  font-family:var(--sans);
+  font-size:14px;
+  outline:none;
+  transition:border-color 0.15s;
+  width:100%;
+}
+.field textarea{resize:vertical;min-height:72px;}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted2);}
+.field select option{background:var(--bg2);}
+
+.modules-row{display:flex;gap:8px;}
+.mod-btn{
+  flex:1;padding:8px 4px;
+  background:var(--bg2);border:1px solid var(--border);
+  color:var(--muted);font-family:var(--mono);font-size:13px;
+  border-radius:4px;cursor:pointer;transition:all 0.15s;text-align:center;
+}
+.mod-btn:hover{border-color:var(--border2);color:var(--text);}
+.mod-btn.active{background:var(--accent2);border-color:var(--accent);color:var(--accent);}
+
+.run-btn{
+  width:100%;padding:14px;
+  background:var(--accent);color:#0c0c0c;
+  font-family:var(--sans);font-size:14px;font-weight:500;
+  border:none;border-radius:4px;cursor:pointer;
+  transition:opacity 0.15s;letter-spacing:0.02em;
+  margin-top:4px;
+}
+.run-btn:hover{opacity:0.88;}
+.run-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* ── Pipeline status ── */
+.pipeline-status{
+  border:1px solid var(--border);border-radius:6px;
+  padding:16px;display:none;flex-direction:column;gap:10px;
+}
+.pipeline-status.show{display:flex;}
+.agent-row{display:flex;align-items:center;gap:10px;font-size:13px;}
+.agent-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--muted2);flex-shrink:0;
+  transition:background 0.3s;
+}
+.agent-dot.running{background:var(--accent);box-shadow:0 0 6px var(--accent);}
+.agent-dot.done{background:var(--success);}
+.agent-dot.failed{background:var(--danger);}
+.agent-label{flex:1;color:var(--muted);}
+.agent-label.active{color:var(--text);}
+.agent-badge{
+  font-family:var(--mono);font-size:10px;
+  padding:2px 8px;border-radius:2px;
+  background:var(--bg3);color:var(--muted);
+  transition:all 0.3s;
+}
+.agent-badge.running{background:var(--accent2);color:var(--accent);}
+.agent-badge.done{background:rgba(76,175,125,0.1);color:var(--success);}
+.agent-badge.failed{background:rgba(224,92,92,0.1);color:var(--danger);}
+
+.presets-label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+.preset-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.preset-chip{
+  font-size:12px;padding:4px 10px;
+  background:var(--bg2);border:1px solid var(--border);
+  color:var(--muted);border-radius:2px;cursor:pointer;
+  transition:all 0.15s;
+}
+.preset-chip:hover{border-color:var(--border2);color:var(--text);}
+
+/* ── Right panel ── */
+.right{padding:32px 36px;overflow-y:auto;}
+
+.empty-right{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  min-height:60vh;text-align:center;opacity:0.35;gap:12px;
+}
+.empty-right .big{font-family:var(--serif);font-size:64px;font-style:italic;color:var(--accent);}
+.empty-right p{font-size:14px;color:var(--muted);max-width:280px;}
+
+/* ── Course output ── */
+#course-output{display:none;}
+#course-output.show{display:block;}
+
+.course-header{
+  border-bottom:1px solid var(--border);
+  padding-bottom:24px;margin-bottom:28px;
+}
+.course-tag{
+  font-family:var(--mono);font-size:10px;
+  letter-spacing:0.1em;color:var(--accent);
+  text-transform:uppercase;margin-bottom:10px;
+}
+.course-title{
+  font-family:var(--serif);font-size:36px;
+  font-weight:400;line-height:1.25;margin-bottom:10px;
+}
+.course-desc{
+  font-size:14px;color:var(--muted);
+  max-width:640px;line-height:1.65;
+}
+.course-meta{
+  display:flex;gap:20px;margin-top:16px;flex-wrap:wrap;
+}
+.meta-item{
+  font-family:var(--mono);font-size:11px;
+  color:var(--muted);
+}
+.meta-item strong{color:var(--text);font-weight:500;}
+
+/* ── Module nav ── */
+.module-nav{
+  display:flex;gap:4px;margin-bottom:28px;flex-wrap:wrap;
+}
+.module-nav-btn{
+  font-family:var(--mono);font-size:11px;
+  padding:5px 12px;border-radius:2px;
+  background:var(--bg2);border:1px solid var(--border);
+  color:var(--muted);cursor:pointer;transition:all 0.15s;
+}
+.module-nav-btn:hover{border-color:var(--border2);color:var(--text);}
+.module-nav-btn.active{background:var(--accent2);border-color:var(--accent);color:var(--accent);}
+
+/* ── Lesson card ── */
+.lesson-card{display:none;}
+.lesson-card.active{display:block;}
+
+.lesson-header{
+  display:flex;align-items:baseline;gap:12px;
+  margin-bottom:6px;
+}
+.lesson-num{
+  font-family:var(--mono);font-size:11px;
+  color:var(--accent);letter-spacing:0.08em;
+}
+.lesson-title{
+  font-family:var(--serif);font-size:26px;
+  font-weight:400;line-height:1.3;
+}
+.lesson-meta{
+  display:flex;gap:14px;margin-bottom:20px;
+  font-family:var(--mono);font-size:11px;color:var(--muted);
+}
+.diff-badge{
+  padding:2px 8px;border-radius:2px;font-size:10px;
+  font-family:var(--mono);letter-spacing:0.06em;
+}
+.diff-badge.beginner{background:rgba(76,175,125,0.12);color:var(--success);}
+.diff-badge.intermediate{background:rgba(232,197,71,0.1);color:var(--accent);}
+.diff-badge.advanced{background:rgba(224,92,92,0.1);color:var(--danger);}
+
+.objectives{
+  background:var(--bg2);border-left:2px solid var(--accent);
+  padding:14px 18px;border-radius:0 4px 4px 0;
+  margin-bottom:20px;
+}
+.objectives-label{
+  font-size:10px;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--accent);font-weight:500;margin-bottom:8px;
+}
+.objectives ul{padding-left:16px;display:flex;flex-direction:column;gap:4px;}
+.objectives li{font-size:13px;color:var(--muted);}
+
+.lesson-body{
+  font-size:14.5px;line-height:1.8;color:var(--text);
+  white-space:pre-wrap;font-family:var(--sans);
+  max-width:680px;
+}
+.lesson-body code{
+  font-family:var(--mono);font-size:12.5px;
+  background:var(--bg3);padding:1px 6px;border-radius:3px;
+  color:var(--accent);
+}
+
+/* ── Error log ── */
+.error-section{
+  margin-top:24px;padding:14px;
+  background:rgba(224,92,92,0.06);
+  border:1px solid rgba(224,92,92,0.2);
+  border-radius:4px;
+}
+.error-section-label{
+  font-size:10px;letter-spacing:0.1em;
+  color:var(--danger);text-transform:uppercase;margin-bottom:8px;
+}
+.error-item{font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:4px;}
+
+/* ── Loading ── */
+.loading-bar{
+  height:2px;background:var(--border);
+  border-radius:1px;overflow:hidden;
+  margin-top:4px;display:none;
+}
+.loading-bar.show{display:block;}
+.loading-bar-fill{
+  height:100%;width:0%;background:var(--accent);
+  transition:width 0.4s ease;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Course<span>Forge</span></span>
+  <span style="color:var(--muted2);font-size:13px;font-family:var(--mono)">multi-agent</span>
+  <span class="header-tag">LangGraph · Groq · Langfuse</span>
+</header>
+
+<div class="page">
+
+  <!-- LEFT: Controls -->
+  <div class="left">
+    <div>
+      <p class="panel-title">Generate a<br><em>complete course</em><br>with 3 AI agents.</p>
+    </div>
+
+    <div class="field">
+      <label>Topic</label>
+      <input type="text" id="topic-input" placeholder="e.g. Machine Learning for Beginners">
+    </div>
+
+    <div class="field">
+      <label>Target audience</label>
+      <textarea id="audience-input" placeholder="e.g. Software engineers with Python experience but no ML background" rows="2"></textarea>
+    </div>
+
+    <div class="field">
+      <label>Number of modules</label>
+      <div class="modules-row" id="modules-row">
+        <button class="mod-btn" onclick="setModules(2)">2</button>
+        <button class="mod-btn active" onclick="setModules(3)">3</button>
+        <button class="mod-btn" onclick="setModules(4)">4</button>
+        <button class="mod-btn" onclick="setModules(5)">5</button>
+      </div>
+    </div>
+
+    <div>
+      <p class="presets-label" style="margin-bottom:8px">Quick presets</p>
+      <div class="preset-chips">
+        <span class="preset-chip" onclick="setPreset('Machine Learning Fundamentals','Python developers new to ML')">ML Fundamentals</span>
+        <span class="preset-chip" onclick="setPreset('LangChain for Beginners','Backend engineers exploring AI')">LangChain</span>
+        <span class="preset-chip" onclick="setPreset('System Design Basics','Junior software engineers')">System Design</span>
+        <span class="preset-chip" onclick="setPreset('Docker & Kubernetes','Developers unfamiliar with containers')">Docker/K8s</span>
+        <span class="preset-chip" onclick="setPreset('Personal Finance & Investing','Young professionals in their 20s')">Personal Finance</span>
+      </div>
+    </div>
+
+    <div class="pipeline-status" id="pipeline-status">
+      <div class="agent-row" id="row-researcher">
+        <div class="agent-dot" id="dot-researcher"></div>
+        <span class="agent-label" id="label-researcher">Agent 1 — Researcher</span>
+        <span class="agent-badge" id="badge-researcher">waiting</span>
+      </div>
+      <div class="loading-bar" id="bar-researcher"><div class="loading-bar-fill" id="fill-researcher"></div></div>
+      <div class="agent-row" id="row-curriculum">
+        <div class="agent-dot" id="dot-curriculum"></div>
+        <span class="agent-label" id="label-curriculum">Agent 2 — Curriculum Designer</span>
+        <span class="agent-badge" id="badge-curriculum">waiting</span>
+      </div>
+      <div class="loading-bar" id="bar-curriculum"><div class="loading-bar-fill" id="fill-curriculum"></div></div>
+      <div class="agent-row" id="row-content">
+        <div class="agent-dot" id="dot-content"></div>
+        <span class="agent-label" id="label-content">Agent 3 — Content Writer</span>
+        <span class="agent-badge" id="badge-content">waiting</span>
+      </div>
+    </div>
+
+    <button class="run-btn" id="run-btn" onclick="generate()">Generate course</button>
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div class="right">
+    <div class="empty-right" id="empty-right">
+      <div class="big">✦</div>
+      <p>Fill in a topic and audience, then hit Generate.</p>
+    </div>
+
+    <div id="course-output">
+      <div class="course-header">
+        <p class="course-tag" id="out-tag">course · 3 modules</p>
+        <h1 class="course-title" id="out-title">—</h1>
+        <p class="course-desc" id="out-desc">—</p>
+        <div class="course-meta" id="out-meta"></div>
+      </div>
+
+      <div class="module-nav" id="module-nav"></div>
+
+      <div id="lessons-container"></div>
+
+      <div class="error-section" id="error-section" style="display:none">
+        <p class="error-section-label">Pipeline errors</p>
+        <div id="error-list"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let selectedModules = 3;
+let API_URL = 'http://localhost:8000';
+
+function setModules(n) {
+  selectedModules = n;
+  document.querySelectorAll('.mod-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function setPreset(topic, audience) {
+  document.getElementById('topic-input').value = topic;
+  document.getElementById('audience-input').value = audience;
+}
+
+function setAgentState(agent, state) {
+  const dot   = document.getElementById(`dot-${agent}`);
+  const badge = document.getElementById(`badge-${agent}`);
+  const label = document.getElementById(`label-${agent}`);
+  const bar   = document.getElementById(`bar-${agent}`);
+  const fill  = document.getElementById(`fill-${agent}`);
+
+  dot.className   = `agent-dot ${state}`;
+  badge.className = `agent-badge ${state}`;
+  label.className = `agent-label ${state === 'running' ? 'active' : ''}`;
+
+  const labels = { waiting:'waiting', running:'running...', done:'done', failed:'failed' };
+  badge.textContent = labels[state] || state;
+
+  if (bar) {
+    if (state === 'running') {
+      bar.classList.add('show');
+      setTimeout(() => { if(fill) fill.style.width = '75%'; }, 50);
+    } else {
+      if(fill) fill.style.width = '100%';
+      setTimeout(() => { bar.classList.remove('show'); if(fill) fill.style.width='0%'; }, 600);
+    }
+  }
+}
+
+function resetAgents() {
+  ['researcher','curriculum','content'].forEach(a => setAgentState(a,'waiting'));
+}
+
+async function generate() {
+  const topic    = document.getElementById('topic-input').value.trim();
+  const audience = document.getElementById('audience-input').value.trim();
+
+  if (!topic)    { alert('Please enter a topic.'); return; }
+  if (!audience) { alert('Please describe the target audience.'); return; }
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+
+  document.getElementById('pipeline-status').classList.add('show');
+  document.getElementById('empty-right').style.display = 'none';
+  document.getElementById('course-output').classList.remove('show');
+
+  resetAgents();
+
+  // Animate agent states (these run in parallel with the actual API call)
+  setAgentState('researcher', 'running');
+
+  const agentTimer1 = setTimeout(() => {
+    setAgentState('researcher', 'done');
+    setAgentState('curriculum', 'running');
+  }, 6000);
+
+  const agentTimer2 = setTimeout(() => {
+    setAgentState('curriculum', 'done');
+    setAgentState('content', 'running');
+  }, 14000);
+
+  try {
+    const res = await fetch(`${API_URL}/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, audience, num_modules: selectedModules })
+    });
+
+    clearTimeout(agentTimer1);
+    clearTimeout(agentTimer2);
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+
+    // Set final agent states based on actual results
+    setAgentState('researcher', data.research_status === 'success' ? 'done' : 'failed');
+    setAgentState('curriculum', data.outline_status  === 'success' ? 'done' : 'failed');
+    setAgentState('content',    data.lessons_status  === 'success' ? 'done' : 'failed');
+
+    renderCourse(data);
+
+  } catch (err) {
+    clearTimeout(agentTimer1);
+    clearTimeout(agentTimer2);
+    setAgentState('researcher', 'failed');
+    setAgentState('curriculum', 'failed');
+    setAgentState('content',    'failed');
+
+    document.getElementById('empty-right').style.display = 'flex';
+    document.getElementById('empty-right').innerHTML = `
+      <div class="big" style="font-size:40px;color:var(--danger)">!</div>
+      <p style="color:var(--danger)">${err.message}</p>
+      <p>Make sure Django is running: python manage.py runserver 8000</p>
+    `;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Generate course';
+}
+
+function renderCourse(data) {
+  const outline = data.course_outline;
+  const lessons = data.lessons || [];
+
+  if (!outline || lessons.length === 0) {
+    document.getElementById('empty-right').style.display = 'flex';
+    return;
+  }
+
+  // Header
+  document.getElementById('out-tag').textContent =
+    `course · ${lessons.length} module${lessons.length !== 1 ? 's' : ''}`;
+  document.getElementById('out-title').textContent = outline.course_title || data.topic;
+  document.getElementById('out-desc').textContent  = outline.course_description || '';
+
+  const metaEl = document.getElementById('out-meta');
+  metaEl.innerHTML = `
+    <span class="meta-item"><strong>${outline.total_duration_hours || '—'}h</strong> total</span>
+    <span class="meta-item"><strong>${data.audience}</strong></span>
+    <span class="meta-item" style="color:var(--success);font-size:10px">
+      Traced in Langfuse
+    </span>
+  `;
+
+  // Module nav
+  const nav = document.getElementById('module-nav');
+  nav.innerHTML = '';
+  lessons.forEach((lesson, i) => {
+    const btn = document.createElement('button');
+    btn.className = `module-nav-btn${i === 0 ? ' active' : ''}`;
+    btn.textContent = `${String(lesson.module_number).padStart(2,'0')} ${lesson.title}`;
+    btn.onclick = () => switchLesson(i);
+    nav.appendChild(btn);
+  });
+
+  // Lesson cards
+  const container = document.getElementById('lessons-container');
+  container.innerHTML = '';
+  lessons.forEach((lesson, i) => {
+    const card = document.createElement('div');
+    card.className = `lesson-card${i === 0 ? ' active' : ''}`;
+    card.id = `lesson-${i}`;
+
+    const diffClass = lesson.difficulty || 'intermediate';
+    const objectivesHtml = (lesson.learning_objectives || [])
+      .map(o => `<li>${escHtml(o)}</li>`).join('');
+
+    card.innerHTML = `
+      <div class="lesson-header">
+        <span class="lesson-num">MODULE ${String(lesson.module_number).padStart(2,'0')}</span>
+        <h2 class="lesson-title">${escHtml(lesson.title)}</h2>
+      </div>
+      <div class="lesson-meta">
+        <span class="diff-badge ${diffClass}">${diffClass}</span>
+        <span>${lesson.duration_minutes || 30} min</span>
+      </div>
+      ${objectivesHtml ? `
+      <div class="objectives">
+        <p class="objectives-label">Learning objectives</p>
+        <ul>${objectivesHtml}</ul>
+      </div>` : ''}
+      <div class="lesson-body">${escHtml(lesson.content)}</div>
+    `;
+    container.appendChild(card);
+  });
+
+  // Errors
+  if (data.error_log && data.error_log.length > 0) {
+    const errSec = document.getElementById('error-section');
+    const errList = document.getElementById('error-list');
+    errSec.style.display = 'block';
+    errList.innerHTML = data.error_log.map(e =>
+      `<p class="error-item">${escHtml(e)}</p>`
+    ).join('');
+  } else {
+    document.getElementById('error-section').style.display = 'none';
+  }
+
+  document.getElementById('course-output').classList.add('show');
+}
+
+function switchLesson(idx) {
+  document.querySelectorAll('.lesson-card').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.module-nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`lesson-${idx}`)?.classList.add('active');
+  document.querySelectorAll('.module-nav-btn')[idx]?.classList.add('active');
+  document.querySelector('.right').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function escHtml(str) {
+  return String(str || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
